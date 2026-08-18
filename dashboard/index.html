@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Home IoT Control Center</title>
+  <meta name="description" content="ESP32 Smart Home IoT monitoring, automation, security and remote control dashboard." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">⌂</div>
+        <div>
+          <strong>SmartHome</strong>
+          <span>IoT Control Center</span>
+        </div>
+      </div>
+
+      <nav>
+        <a class="nav-item active" href="#overview">Overview</a>
+        <a class="nav-item" href="#environment">Environment</a>
+        <a class="nav-item" href="#security">Security</a>
+        <a class="nav-item" href="#energy">Energy</a>
+      </nav>
+
+      <div class="connection-card">
+        <div class="connection-row">
+          <span>Wi-Fi</span>
+          <b id="wifiState" class="status-pill offline">OFFLINE</b>
+        </div>
+        <div class="connection-row">
+          <span>MQTT</span>
+          <b id="mqttState" class="status-pill offline">OFFLINE</b>
+        </div>
+        <div class="connection-row">
+          <span>Device</span>
+          <b id="deviceState" class="status-pill">ESP32</b>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">ESP32 / MQTT / REAL-TIME</p>
+          <h1>Smart Home Control Center</h1>
+          <p class="subtitle">Live monitoring, remote actuation, automation and security.</p>
+        </div>
+        <div class="top-actions">
+          <span id="lastUpdate">Waiting for telemetry...</span>
+          <button id="reconnectBtn" class="secondary-btn">Reconnect</button>
+        </div>
+      </header>
+
+      <section id="overview" class="hero-grid">
+        <div class="hero-card">
+          <div class="hero-copy">
+            <span class="section-kicker">SYSTEM STATUS</span>
+            <h2 id="systemHeadline">Connecting to ESP32...</h2>
+            <p id="systemMessage">The dashboard will update automatically when MQTT telemetry arrives.</p>
+          </div>
+          <div class="hero-indicator">
+            <span id="systemDot" class="pulse-dot offline-dot"></span>
+          </div>
+        </div>
+
+        <div class="mode-card">
+          <div class="card-label">CONTROL MODE</div>
+          <div class="mode-value" id="modeValue">AUTO</div>
+          <div class="button-row">
+            <button class="control-btn active" data-mode="AUTO">AUTO</button>
+            <button class="control-btn" data-mode="MANUAL">MANUAL</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="metrics-grid">
+        <article class="metric-card">
+          <div class="metric-top"><span>Temperature</span><span>°C</span></div>
+          <div class="metric-value" id="temperature">--</div>
+          <div class="metric-foot" id="temperatureState">Waiting for sensor</div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-top"><span>Humidity</span><span>%</span></div>
+          <div class="metric-value" id="humidity">--</div>
+          <div class="metric-foot" id="humidityState">Waiting for sensor</div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-top"><span>Ambient Light</span><span>%</span></div>
+          <div class="metric-value" id="lightLevel">--</div>
+          <div class="metric-foot" id="roomState">Unknown</div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-top"><span>Motion</span><span>PIR</span></div>
+          <div class="metric-value compact" id="motionState">NO MOTION</div>
+          <div class="metric-foot" id="motionFoot">Security sensor</div>
+        </article>
+      </section>
+
+      <section class="section-grid" id="environment">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="section-kicker">ENVIRONMENT</span>
+              <h3>Live Sensor Trends</h3>
+            </div>
+            <span class="live-badge">LIVE</span>
+          </div>
+          <canvas id="sensorChart"></canvas>
+        </article>
+
+        <article class="panel" id="security">
+          <div class="panel-head">
+            <div>
+              <span class="section-kicker">SECURITY</span>
+              <h3>Access Protection</h3>
+            </div>
+            <span id="securityBadge" class="security-badge safe">SAFE</span>
+          </div>
+
+          <div class="security-state">
+            <div>
+              <span class="small-label">CURRENT STATE</span>
+              <strong id="securityState">DISARMED</strong>
+            </div>
+            <div class="security-icon" id="securityIcon">✓</div>
+          </div>
+
+          <div class="button-row security-buttons">
+            <button id="armBtn" class="danger-btn">ARM SECURITY</button>
+            <button id="disarmBtn" class="secondary-btn">DISARM</button>
+          </div>
+
+          <div class="event-box" id="securityEvent">No security events received.</div>
+        </article>
+      </section>
+
+      <section class="section-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="section-kicker">ACTUATORS</span>
+              <h3>Remote Appliance Control</h3>
+            </div>
+          </div>
+
+          <div class="actuator-grid">
+            <div class="actuator-card">
+              <div class="actuator-head">
+                <div class="actuator-icon">L</div>
+                <div>
+                  <strong>Lighting</strong>
+                  <span id="lightState" class="actuator-state">OFF</span>
+                </div>
+              </div>
+              <div class="button-row">
+                <button class="control-btn" data-device="light" data-command="ON">ON</button>
+                <button class="control-btn" data-device="light" data-command="OFF">OFF</button>
+                <button class="control-btn active" data-device="light" data-command="AUTO">AUTO</button>
+              </div>
+            </div>
+
+            <div class="actuator-card">
+              <div class="actuator-head">
+                <div class="actuator-icon">F</div>
+                <div>
+                  <strong>Fan</strong>
+                  <span id="fanState" class="actuator-state">OFF</span>
+                </div>
+              </div>
+              <div class="button-row">
+                <button class="control-btn" data-device="fan" data-command="ON">ON</button>
+                <button class="control-btn" data-device="fan" data-command="OFF">OFF</button>
+                <button class="control-btn active" data-device="fan" data-command="AUTO">AUTO</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel" id="energy">
+          <div class="panel-head">
+            <div>
+              <span class="section-kicker">ENERGY</span>
+              <h3>Estimated Consumption</h3>
+            </div>
+            <span class="estimate-badge">ESTIMATED</span>
+          </div>
+
+          <div class="energy-main">
+            <div>
+              <span class="small-label">CURRENT POWER</span>
+              <strong id="powerValue">0.00 W</strong>
+            </div>
+            <div>
+              <span class="small-label">SESSION ENERGY</span>
+              <strong id="energyValue">0.0000 Wh</strong>
+            </div>
+          </div>
+
+          <div class="energy-note">
+            Energy is estimated from appliance runtime and configured power ratings.
+            It is not a physical electrical measurement.
+          </div>
+        </article>
+      </section>
+
+      <section class="panel diagnostics">
+        <div class="panel-head">
+          <div>
+            <span class="section-kicker">MQTT TELEMETRY</span>
+            <h3>Live Message Stream</h3>
+          </div>
+          <button id="clearLogBtn" class="secondary-btn small">Clear</button>
+        </div>
+        <div id="messageLog" class="message-log">
+          <div class="log-empty">No messages received yet.</div>
+        </div>
+      </section>
+
+      <footer>
+        <span>ESP32 Smart Home Controller</span>
+        <span>MQTT • Automation • Security • IoT</span>
+      </footer>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
